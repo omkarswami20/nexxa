@@ -38,7 +38,7 @@ class GlobalExceptionHandlerTest {
                 webRequest);
 
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
-        assertEquals("Forbidden", response.getBody().get("error"));
+        assertEquals("VERIFICATION_REQUIRED", response.getBody().get("error"));
         assertEquals("Verification required", response.getBody().get("message"));
     }
 

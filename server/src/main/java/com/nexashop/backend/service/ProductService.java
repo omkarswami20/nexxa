@@ -100,7 +100,8 @@ public class ProductService {
 
     public Map<String, Object> getAllActiveProductsPaginated(String category, String search, int limit, int offset) {
         // Convert offset to page number (Spring Data uses 0-based page numbers)
-        int pageNumber = offset / limit;
+        limit = Math.max(1, Math.min(limit, 100));
+        int pageNumber = Math.max(offset, 0) / limit;
         Pageable pageable = PageRequest.of(pageNumber, limit);
         
         // Normalize empty strings to null for query
@@ -131,7 +132,8 @@ public class ProductService {
         Seller seller = getSellerByEmail(sellerEmail);
         
         // Convert offset to page number (Spring Data uses 0-based page numbers)
-        int pageNumber = offset / limit;
+        limit = Math.max(1, Math.min(limit, 100));
+        int pageNumber = Math.max(offset, 0) / limit;
         Pageable pageable = PageRequest.of(pageNumber, limit);
         
         // Parse status enum, null if invalid or not provided
@@ -188,7 +190,7 @@ public class ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
         if (!product.getSeller().getId().equals(seller.getId())) {
-            throw new SecurityException("You do not own this product");
+            throw new org.springframework.security.access.AccessDeniedException("You do not own this product");
         }
         return product;
     }

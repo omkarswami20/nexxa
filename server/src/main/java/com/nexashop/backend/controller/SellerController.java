@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Seller verification")
 @RestController
 @RequestMapping({ "/api/v1/sellers", "/api/sellers" })
 public class SellerController {
@@ -24,8 +25,8 @@ public class SellerController {
 
     @Operation(summary = "Resend seller verification email")
     @PostMapping("/verification/resend")
-    public ResponseEntity<?> resendVerificationEmail(@RequestBody java.util.Map<String, String> body) {
-        String email = body.get("email");
+    public ResponseEntity<?> resendVerificationEmail(@RequestBody com.nexashop.backend.dto.ApiRequests.ResendVerificationEmailRequest body) {
+        String email = body.email();
         if (email == null || email.isBlank()) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", "Email is required"));
         }

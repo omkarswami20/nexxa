@@ -1,5 +1,6 @@
 package com.nexashop.backend.config;
 
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import com.nexashop.backend.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,12 +19,20 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
+
+    /** Every controller is served under both /api/v1 and the older /api prefix. */
+    private static String[] api(String... paths) {
+        return java.util.Arrays.stream(paths)
+                .flatMap(path -> java.util.stream.Stream.of("/api/v1" + path, "/api" + path))
+                .toArray(String[]::new);
     }
 
     @Bean
@@ -35,32 +44,34 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll() // Explicitly
                                                                                                          // allow
                                                                                                          // OPTIONS
-                        // Public endpoints (v1)
-                        .requestMatchers("/api/v1/auth/login/**", "/api/v1/auth/register/**").permitAll()
-                        .requestMatchers("/api/v1/auth/refresh-token").permitAll()
-                        .requestMatchers("/api/v1/otp/**").permitAll()
-                        .requestMatchers("/api/v1/customers/otp/verify-email", "/api/v1/customers/otp/verify-mobile")
+                        // Public endpoints
+                        .requestMatchers(api("/auth/login/**", "/auth/register/**", "/auth/refresh-token",
+                                "/customers/otp/**", "/customers/resend-otp", "/customers/forgot-password/**",
+                                "/sellers/verify", "/sellers/mobile/**", "/sellers/verification/resend"))
                         .permitAll()
-                        .requestMatchers("/api/v1/customers/resend-otp").permitAll()
-                        .requestMatchers("/api/v1/customers/forgot-password/**").permitAll()
-                        .requestMatchers("/api/v1/sellers/verify").permitAll()
-                        .requestMatchers("/api/v1/sellers/mobile/**", "/api/v1/seller/mobile/**").permitAll()
-                        // Customer-only authenticated endpoints (v1)
-                        .requestMatchers("/api/v1/cart/**").hasAuthority("ROLE_CUSTOMER")
-                        .requestMatchers("/api/v1/orders/checkout").hasAuthority("ROLE_CUSTOMER")
-                        .requestMatchers("/api/v1/orders/**").hasAuthority("ROLE_CUSTOMER")
-                        // Seller-only authenticated endpoints (v1)
-                        .requestMatchers("/api/v1/products/seller", "/api/v1/products/seller/**").hasAuthority("ROLE_SELLER")
-                        .requestMatchers("/api/v1/seller/orders/**").hasAuthority("ROLE_SELLER")
+                        // Seller-only endpoints (must come before the customer order rules)
+                        .requestMatchers(api("/products/seller", "/products/seller/**", "/orders/seller",
+                                "/orders/seller/**", "/upload/**"))
+                        .hasAuthority("ROLE_SELLER")
+                        // Customer-only endpoints
+                        .requestMatchers(api("/cart", "/cart/**", "/orders", "/orders/**",
+                                "/customers/profile", "/customers/change-password",
+                                "/customers/addresses", "/customers/addresses/**"))
+                        .hasAuthority("ROLE_CUSTOMER")
                         // Public resources
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/products/**").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/categories/**").permitAll() // Allow
-                                                                                                                       // categories
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/zipcode/**").permitAll() // Zip code lookup
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, api("/products", "/products/**",
+                                "/categories", "/categories/**", "/zipcode", "/zipcode/**"))
+                        .permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/uploads/**").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",
+                                "/v3/api-docs.yaml")
+                        .permitAll()
                         .anyRequest().authenticated())
+                // 401 (not 403) for a missing or expired token, so clients know to refresh
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        new org.springframework.security.web.authentication.HttpStatusEntryPoint(
+                                org.springframework.http.HttpStatus.UNAUTHORIZED)))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

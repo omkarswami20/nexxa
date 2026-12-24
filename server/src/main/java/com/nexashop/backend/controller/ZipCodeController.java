@@ -7,8 +7,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Zip code lookup")
 @RestController
-@Tag(name = "Zip Code Lookup")
 @RequestMapping({"/api/v1/zipcode", "/api/zipcode"})
 public class ZipCodeController {
 

@@ -92,6 +92,7 @@ public class OtpService {
                 context, identifier, key, ttlSeconds);
         
         redisTemplate.opsForValue().set(key, otp, Duration.ofSeconds(ttlSeconds));
+        redisTemplate.delete(key + ":attempts");
         logger.debug("OTP stored in Redis with key: {}", key);
 
         // Dispatch based on context
@@ -106,10 +107,19 @@ public class OtpService {
 
     public boolean verifyOtpWithContext(String identifier, String otp, String context) {
         String key = buildContextKey(context, identifier);
+        String attemptsKey = key + ":attempts";
         String stored = redisTemplate.opsForValue().get(key);
         boolean ok = stored != null && stored.equals(otp);
         if (ok) {
             redisTemplate.delete(key);
+            redisTemplate.delete(attemptsKey);
+        } else if (stored != null) {
+            Long attempts = redisTemplate.opsForValue().increment(attemptsKey);
+            redisTemplate.expire(attemptsKey, Duration.ofMinutes(5));
+            if (attempts != null && attempts >= 5) {
+                redisTemplate.delete(key);
+                redisTemplate.delete(attemptsKey);
+            }
         }
         return ok;
     }

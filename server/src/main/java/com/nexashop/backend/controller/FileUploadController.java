@@ -10,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.HashMap;
 import java.util.Map;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Uploads")
 @RestController
 @RequestMapping({"/api/v1/upload", "/api/upload"})
 public class FileUploadController {

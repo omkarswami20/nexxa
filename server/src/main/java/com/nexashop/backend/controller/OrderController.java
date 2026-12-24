@@ -15,8 +15,8 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Orders")
 @RestController
-@Tag(name = "Orders")
 @RequestMapping("/api/v1/orders")
 public class OrderController {
 
@@ -54,10 +54,10 @@ public class OrderController {
     @PatchMapping("/seller/{orderItemId}/status")
     public ResponseEntity<OrderItem> updateSellerOrderItemStatus(Principal principal,
             @PathVariable Long orderItemId,
-            @RequestBody Map<String, String> body) {
+            @RequestBody com.nexashop.backend.dto.ApiRequests.UpdateSellerOrderItemStatusRequest body) {
         Seller seller = sellerRepository.findByEmail(principal.getName())
                 .orElseThrow(() -> new IllegalArgumentException("Seller not found"));
-        String statusStr = body.get("status");
+        String statusStr = body.status();
         OrderItem.Status status = OrderItem.Status.valueOf(statusStr);
         return ResponseEntity.ok(orderService.updateSellerOrderItemStatus(seller.getId(), orderItemId, status));
     }

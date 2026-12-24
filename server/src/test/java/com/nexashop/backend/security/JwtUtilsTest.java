@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class JwtUtilsTest {
 
     private JwtUtils jwtUtils;
-    private String testSecret = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
+    private String testSecret = "test-only-secret-key-that-is-long-enough-123456";
 
     @BeforeEach
     void setUp() {
         jwtUtils = new JwtUtils();
-        ReflectionTestUtils.setField(jwtUtils, "secret", testSecret);
+        ReflectionTestUtils.setField(jwtUtils, "secretFromProperty", testSecret);
         ReflectionTestUtils.setField(jwtUtils, "expirationTime", 86400000L); // 24 hours
         ReflectionTestUtils.invokeMethod(jwtUtils, "init");
     }

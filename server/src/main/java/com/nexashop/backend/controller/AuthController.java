@@ -13,6 +13,7 @@ import java.util.Map;
 import com.nexashop.backend.service.AdminAuthService;
 import com.nexashop.backend.dto.AdminLoginRequest;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Authentication")
 @RestController
 @RequestMapping({ "/api/v1/auth", "/api/auth" })
 public class AuthController {
@@ -83,12 +84,9 @@ public class AuthController {
         String requestRefreshToken = request.getRefreshToken();
 
         return refreshTokenService.findByToken(requestRefreshToken).map(refreshTokenService::verifyExpiration)
-                .map(com.nexashop.backend.entity.RefreshToken::getEmail).map(email -> {
-                    String role = "ROLE_ADMIN";
-                    if (sellerRepository.findByEmail(email).isPresent()) {
-                        role = "ROLE_SELLER";
-                    }
-                    String token = jwtUtils.generateToken(email, role);
+                .filter(stored -> stored.getRole() != null) // tokens issued before roles were stored
+                .map(stored -> {
+                    String token = jwtUtils.generateToken(stored.getEmail(), stored.getRole());
                     return ResponseEntity
                             .ok(new com.nexashop.backend.dto.TokenRefreshResponse(token, requestRefreshToken));
                 })
@@ -97,9 +95,9 @@ public class AuthController {
 
     @Operation(summary = "Logout user", security = @SecurityRequirement(name = "bearerAuth"))
     @PostMapping("/logout")
-    public ResponseEntity<?> logoutUser() {
-        // Since we are using stateless JWT, the server doesn't need to do much.
-        // In a more complex implementation, we might blacklist the token here.
+    public ResponseEntity<?> logoutUser(java.security.Principal principal) {
+        // Access tokens are stateless and expire on their own; refresh tokens are revoked here.
+        refreshTokenService.deleteByEmail(principal.getName());
         return ResponseEntity.ok(Map.of("message", "Logout successful"));
     }
 }

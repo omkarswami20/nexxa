@@ -10,6 +10,11 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
+    /** Locks the row until the transaction ends, so two checkouts cannot sell the same stock. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    java.util.Optional<Product> findForUpdate(@Param("id") Long id);
+
     List<Product> findBySellerId(Long sellerId);
 
     List<Product> findByCategoryName(String name);

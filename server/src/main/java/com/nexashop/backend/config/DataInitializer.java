@@ -14,6 +14,12 @@ public class DataInitializer {
 
     private static final Logger logger = LoggerFactory.getLogger(DataInitializer.class);
     
+    @org.springframework.beans.factory.annotation.Value("${app.admin.email:admin@nexashop.com}")
+    private String adminEmail;
+
+    @org.springframework.beans.factory.annotation.Value("${app.admin.password:}")
+    private String adminPassword;
+
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -25,12 +31,12 @@ public class DataInitializer {
     @Bean
     public CommandLineRunner initData() {
         return args -> {
-            Admin admin = adminRepository.findByEmail("admin@nexashop.com").orElse(null);
+            Admin admin = adminRepository.findByEmail(adminEmail).orElse(null);
             
-            if (admin == null) {
+            if (admin == null && !adminPassword.isBlank()) {
                 admin = new Admin();
-                admin.setEmail("admin@nexashop.com");
-                admin.setPassword(passwordEncoder.encode("admin123"));
+                admin.setEmail(adminEmail);
+                admin.setPassword(passwordEncoder.encode(adminPassword));
                 adminRepository.save(admin);
                 logger.info("Default admin user created successfully");
             } else {

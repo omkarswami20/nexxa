@@ -140,12 +140,35 @@ public class GlobalExceptionHandler {
                 return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
         }
 
+        @ExceptionHandler({ ResourceNotFoundException.class,
+                        org.springframework.web.servlet.resource.NoResourceFoundException.class })
+        public ResponseEntity<ErrorResponse> handleNotFound(Exception ex, WebRequest request) {
+                return error(HttpStatus.NOT_FOUND, ex.getMessage(), request);
+        }
+
+        @ExceptionHandler(InvalidRefreshTokenException.class)
+        public ResponseEntity<ErrorResponse> handleRefreshToken(InvalidRefreshTokenException ex, WebRequest request) {
+                return error(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+        }
+
+        @ExceptionHandler({ org.springframework.http.converter.HttpMessageNotReadableException.class,
+                        org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+                        org.springframework.web.bind.MissingServletRequestParameterException.class })
+        public ResponseEntity<ErrorResponse> handleBadInput(Exception ex, WebRequest request) {
+                return error(HttpStatus.BAD_REQUEST, "Invalid request", request);
+        }
+
+        private ResponseEntity<ErrorResponse> error(HttpStatus status, String message, WebRequest request) {
+                return new ResponseEntity<>(new ErrorResponse(status.value(), status.getReasonPhrase(), message,
+                                request.getDescription(false).replace("uri=", "")), status);
+        }
+
         @ExceptionHandler(RuntimeException.class)
         public ResponseEntity<ErrorResponse> handleRuntimeException(
                         RuntimeException ex, WebRequest request) {
                 logger.error("Runtime error: {}", ex.getMessage(), ex);
-                String message = ex.getMessage() != null ? ex.getMessage()
-                                : "An unexpected error occurred. Please try again later.";
+                // details are logged above, never returned to the client
+                String message = "An unexpected error occurred. Please try again later.";
                 ErrorResponse errorResponse = new ErrorResponse(
                                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                                 "Internal Server Error",
@@ -158,8 +181,8 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleGenericException(
                         Exception ex, WebRequest request) {
                 logger.error("Unexpected error: ", ex);
-                String message = ex.getMessage() != null ? ex.getMessage()
-                                : "An unexpected error occurred. Please try again later.";
+                // details are logged above, never returned to the client
+                String message = "An unexpected error occurred. Please try again later.";
                 ErrorResponse errorResponse = new ErrorResponse(
                                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                                 "Internal Server Error",

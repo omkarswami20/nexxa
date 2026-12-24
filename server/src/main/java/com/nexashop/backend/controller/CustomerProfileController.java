@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.security.Principal;
 import java.util.Map;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Customer profile")
 @RestController
 @RequestMapping({"/api/v1/customers", "/api/customers"})
 public class CustomerProfileController {
@@ -30,18 +31,18 @@ public class CustomerProfileController {
 
     @Operation(summary = "Update profile", security = @SecurityRequirement(name = "bearerAuth"))
     @PutMapping("/profile")
-    public ResponseEntity<CustomerResponse> updateProfile(Principal principal, @RequestBody Map<String, String> body) {
-        String name = body.get("name");
-        String mobile = body.get("mobile");
+    public ResponseEntity<CustomerResponse> updateProfile(Principal principal, @RequestBody com.nexashop.backend.dto.ApiRequests.UpdateProfileRequest body) {
+        String name = body.name();
+        String mobile = body.mobile();
         Customer c = customerService.updateProfile(principal.getName(), name, mobile);
         return ResponseEntity.ok(new CustomerResponse(c));
     }
 
     @Operation(summary = "Change password", security = @SecurityRequirement(name = "bearerAuth"))
     @PostMapping("/change-password")
-    public ResponseEntity<?> changePassword(Principal principal, @RequestBody Map<String, String> body) {
-        String oldPassword = body.get("oldPassword");
-        String newPassword = body.get("newPassword");
+    public ResponseEntity<?> changePassword(Principal principal, @RequestBody com.nexashop.backend.dto.ApiRequests.ChangePasswordRequest body) {
+        String oldPassword = body.oldPassword();
+        String newPassword = body.newPassword();
         boolean ok = customerService.changePassword(principal.getName(), oldPassword, newPassword);
         return ok ? ResponseEntity.ok(Map.of("message", "Password updated")) :
                 ResponseEntity.badRequest().body(Map.of("message", "Old password incorrect"));

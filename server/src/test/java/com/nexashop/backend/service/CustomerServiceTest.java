@@ -106,7 +106,7 @@ class CustomerServiceTest {
         when(jwtUtils.generateToken(anyString(), anyString())).thenReturn("jwtToken");
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setToken("refreshToken");
-        when(refreshTokenService.createRefreshToken(anyString())).thenReturn(refreshToken);
+        when(refreshTokenService.createRefreshToken(anyString(), anyString())).thenReturn(refreshToken);
 
         var result = customerService.login(loginRequest);
 

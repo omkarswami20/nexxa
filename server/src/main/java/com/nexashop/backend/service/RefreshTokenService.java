@@ -13,7 +13,7 @@ import java.util.UUID;
 @Service
 public class RefreshTokenService {
 
-    @Value("${jwt.refreshExpiration:86400000}") // Default 24 hours
+    @Value("${app.jwt.refresh-expiration-ms:604800000}") // 7 days
     private Long refreshTokenDurationMs;
 
     private final RefreshTokenRepository refreshTokenRepository;
@@ -26,10 +26,11 @@ public class RefreshTokenService {
         return refreshTokenRepository.findByToken(token);
     }
 
-    public RefreshToken createRefreshToken(String email) {
+    public RefreshToken createRefreshToken(String email, String role) {
         RefreshToken refreshToken = new RefreshToken();
 
         refreshToken.setEmail(email);
+        refreshToken.setRole(role);
         refreshToken.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
         refreshToken.setToken(UUID.randomUUID().toString());
 
@@ -40,7 +41,7 @@ public class RefreshTokenService {
     public RefreshToken verifyExpiration(RefreshToken token) {
         if (token.getExpiryDate().compareTo(Instant.now()) < 0) {
             refreshTokenRepository.delete(token);
-            throw new RuntimeException("Refresh token was expired. Please make a new signin request");
+            throw new com.nexashop.backend.exception.InvalidRefreshTokenException("Refresh token was expired. Please make a new signin request");
         }
         return token;
     }

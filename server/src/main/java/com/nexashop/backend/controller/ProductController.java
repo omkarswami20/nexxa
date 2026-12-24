@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Product")
 @RestController
 @RequestMapping({"/api/v1/products", "/api/products"})
 public class ProductController {
@@ -56,7 +57,7 @@ public class ProductController {
     }
 
     @Operation(summary = "Get list of all product names for current seller", security = @SecurityRequirement(name = "bearerAuth"))
-    @GetMapping("/seller/list")
+    @GetMapping({ "/seller/list", "/seller/summaries" })
     public ResponseEntity<List<Map<String, Object>>> getSellerProductList(Principal principal) {
         return ResponseEntity.ok(productService.getSellerProductList(principal.getName()));
     }

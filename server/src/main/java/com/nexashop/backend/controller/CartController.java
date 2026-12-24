@@ -12,8 +12,8 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Cart")
 @RestController
-@Tag(name = "Cart")
 @RequestMapping({"/api/v1/cart", "/api/cart"})
 public class CartController {
 
@@ -31,9 +31,9 @@ public class CartController {
 
     @Operation(summary = "Set quantity for a cart item", security = @SecurityRequirement(name = "bearerAuth"))
     @PutMapping("/items")
-    public ResponseEntity<CartItem> setItemQuantity(Principal principal, @RequestBody Map<String, Object> body) {
-        Long productId = ((Number) body.get("productId")).longValue();
-        Integer quantity = ((Number) body.get("quantity")).intValue();
+    public ResponseEntity<CartItem> setItemQuantity(Principal principal, @RequestBody com.nexashop.backend.dto.ApiRequests.SetItemQuantityRequest body) {
+        Long productId = body.productId();
+        Integer quantity = body.quantity();
         return ResponseEntity.ok(cartService.setItemQuantity(principal.getName(), productId, quantity));
     }
 

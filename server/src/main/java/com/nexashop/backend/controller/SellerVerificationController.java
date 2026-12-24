@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Seller verification")
 @RestController
 @RequestMapping({ "/api/v1/sellers", "/api/sellers" })
 public class SellerVerificationController {
@@ -38,11 +39,11 @@ public class SellerVerificationController {
     @Operation(summary = "Send seller mobile OTP (Compatible with /api/seller/send-otp)")
     @PostMapping("/mobile/send-otp")
                                                               // requirement
-    public ResponseEntity<?> sendMobileOtp(@RequestBody Map<String, String> body) {
-        String mobile = body.get("mobile");
+    public ResponseEntity<?> sendMobileOtp(@RequestBody com.nexashop.backend.dto.ApiRequests.SendMobileOtpRequest body) {
+        String mobile = body.mobile();
         // Support "identifier" from the new requirement
         if (mobile == null) {
-            mobile = body.get("identifier");
+            mobile = body.identifier();
         }
 
         if (mobile == null || mobile.isBlank()) {
@@ -54,9 +55,9 @@ public class SellerVerificationController {
 
     @Operation(summary = "Verify seller mobile OTP")
     @PostMapping("/mobile/verify-otp")
-    public ResponseEntity<?> verifyMobileOtp(@RequestBody Map<String, String> body) {
-        String mobile = body.get("mobile");
-        String otp = body.get("otp");
+    public ResponseEntity<?> verifyMobileOtp(@RequestBody com.nexashop.backend.dto.ApiRequests.VerifyMobileOtpRequest body) {
+        String mobile = body.mobile();
+        String otp = body.otp();
         boolean ok = sellerService.verifySellerMobileOtp(mobile, otp);
         return ok ? ResponseEntity.ok(Map.of("valid", true))
                 : ResponseEntity.badRequest().body(Map.of("valid", false, "message", "Invalid or expired OTP"));

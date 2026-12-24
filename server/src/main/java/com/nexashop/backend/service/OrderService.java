@@ -1,5 +1,6 @@
 package com.nexashop.backend.service;
 
+import java.util.Comparator;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexashop.backend.entity.*;
@@ -46,30 +47,27 @@ public class OrderService {
         Customer customer = customerRepository.findByEmail(customerEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Customer not found"));
         Long customerId = customer.getId();
-        System.out.println("Customer found: " + customerId);
 
         List<CartItem> cart = cartItemRepository.findByCustomerId(customerId);
         if (cart.isEmpty()) {
             throw new IllegalStateException("Cart is empty");
         }
-        System.out.println("Cart size: " + cart.size());
 
         // Load products and validate stock
         Map<Long, Product> products = new HashMap<>();
+        cart = cart.stream().sorted(Comparator.comparing(CartItem::getProductId)).toList(); // fixed lock order
         for (CartItem item : cart) {
-            Product p = productRepository.findById(item.getProductId())
+            Product p = productRepository.findForUpdate(item.getProductId())
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + item.getProductId()));
             if (p.getStockQuantity() < item.getQuantity()) {
                 throw new IllegalArgumentException("Insufficient stock for product: " + p.getId());
             }
             products.put(p.getId(), p);
         }
-        System.out.println("Products loaded");
 
         // Address processing (retaining logic)
         String addressJson;
         if (addressIdOpt.isPresent()) {
-            System.out.println("Using existing address ID: " + addressIdOpt.get());
             var addr = customerAddressRepository.findById(addressIdOpt.get())
                     .orElseThrow(() -> new IllegalArgumentException("Address not found"));
             if (!Objects.equals(addr.getCustomerId(), customerId)) {
@@ -77,7 +75,6 @@ public class OrderService {
             }
             addressJson = serializeAddress(addr);
         } else if (inlineAddress != null && !inlineAddress.isEmpty()) {
-             System.out.println("Processing inline address");
              // ... existing inline address logic ...
             try {
                 // Validate required address fields
@@ -115,7 +112,6 @@ public class OrderService {
                     newAddr.setDefault(true);
                 }
                 
-                System.out.println("Saving new address");
                 customerAddressRepository.save(newAddr);
 
                 addressJson = objectMapper.writeValueAsString(inlineAddress);
@@ -125,7 +121,6 @@ public class OrderService {
         } else {
             throw new IllegalArgumentException("Address is required");
         }
-        System.out.println("Address processed");
 
         // Compute total and create order
         BigDecimal total = BigDecimal.ZERO;
@@ -133,7 +128,6 @@ public class OrderService {
             Product p = products.get(item.getProductId());
             total = total.add(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
         }
-        System.out.println("Total calculated: " + total);
 
         Order order = new Order();
         order.setCustomerId(customerId);
@@ -141,13 +135,10 @@ public class OrderService {
         order.setTotalAmount(total);
         order.setStatus(Order.Status.PLACED);
         
-        System.out.println("Saving order...");
         Order savedOrder = orderRepository.save(order);
-        System.out.println("Order saved: " + savedOrder.getId());
 
         // Create order items and deduct stock
         for (CartItem item : cart) {
-            System.out.println("Processing item: " + item.getId());
             Product p = products.get(item.getProductId());
             OrderItem oi = new OrderItem();
             oi.setOrderId(savedOrder.getId());
@@ -164,11 +155,9 @@ public class OrderService {
             productRepository.save(p);
         }
         
-        System.out.println("Items processed. Clearing cart...");
 
         // Clear cart
         cartItemRepository.deleteAll(cart);
-        System.out.println("Cart cleared.");
 
         // Send email notifications asynchronously (don't block transaction)
         // Move email sending outside transaction to avoid issues

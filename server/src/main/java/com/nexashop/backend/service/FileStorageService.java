@@ -43,12 +43,12 @@ public class FileStorageService {
 
         // Generate filename
         String originalFilename = file.getOriginalFilename();
-        String extension = "";
+        String extension = ".jpg"; // default if the name has none
         if (originalFilename != null && originalFilename.contains(".")) {
-            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-        } else {
-            // Default extension if missing
-            extension = ".jpg";
+            extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        }
+        if (!java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif").contains(extension)) {
+            throw new IllegalArgumentException("Only jpg, png, webp and gif images are allowed");
         }
 
         String filename;
@@ -91,7 +91,10 @@ public class FileStorageService {
     public boolean deleteFile(String fileUrl) {
         try {
             // Extract filename from URL
-            String filename = fileUrl.substring(fileUrl.lastIndexOf("/") + 1);
+            String filename = fileUrl.substring(Math.max(fileUrl.lastIndexOf('/'), fileUrl.lastIndexOf('\\')) + 1);
+            if (filename.isBlank() || filename.equals(".") || filename.equals("..")) {
+                return false;
+            }
             Path filePath = Paths.get(uploadDir, productDir, filename);
             
             if (Files.exists(filePath)) {

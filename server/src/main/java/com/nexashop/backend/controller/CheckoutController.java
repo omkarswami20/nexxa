@@ -15,8 +15,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Orders")
 @RestController
-@Tag(name = "Checkout")
 @RequestMapping("/api/v1/orders")
 public class CheckoutController {
 

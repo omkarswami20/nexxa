@@ -104,7 +104,7 @@ public class CustomerService {
         }
 
         String token = jwtUtils.generateToken(c.getEmail(), "ROLE_CUSTOMER");
-        var refresh = refreshTokenService.createRefreshToken(c.getEmail());
+        var refresh = refreshTokenService.createRefreshToken(c.getEmail(), "ROLE_CUSTOMER");
         return new LoginResponse(token, refresh.getToken());
     }
 
@@ -142,8 +142,10 @@ public class CustomerService {
     }
 
     public void requestForgotPassword(String email) {
-        // Send OTP to email
-        otpService.sendOtpWithContext(email, "forgot-password", 120);
+        // Send only to real accounts; the response is the same either way
+        if (customerRepository.existsByEmail(email)) {
+            otpService.sendOtpWithContext(email, "forgot-password", 120);
+        }
     }
 
     public boolean verifyForgotPassword(String email, String otp, String newPassword) {
@@ -152,6 +154,7 @@ public class CustomerService {
             customerRepository.findByEmail(email).ifPresent(c -> {
                 c.setPassword(passwordEncoder.encode(newPassword));
                 customerRepository.save(c);
+                refreshTokenService.deleteByEmail(email);
             });
         }
         return ok;

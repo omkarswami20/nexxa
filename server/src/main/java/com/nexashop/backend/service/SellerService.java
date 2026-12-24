@@ -151,7 +151,7 @@ public class SellerService {
         }
 
         String token = jwtUtils.generateToken(seller.getEmail(), "ROLE_SELLER");
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(seller.getEmail());
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(seller.getEmail(), "ROLE_SELLER");
 
         return new LoginResponse(token, refreshToken.getToken());
     }

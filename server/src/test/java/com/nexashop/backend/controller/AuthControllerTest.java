@@ -44,6 +44,7 @@ class AuthControllerTest {
         refreshToken = new RefreshToken();
         refreshToken.setToken("refresh-token-123");
         refreshToken.setEmail("test@example.com");
+        refreshToken.setRole("ROLE_CUSTOMER");
         refreshToken.setExpiryDate(Instant.now().plusSeconds(3600));
 
         request = new TokenRefreshRequest();
@@ -54,14 +55,13 @@ class AuthControllerTest {
     void testRefreshToken_Success() {
         when(refreshTokenService.findByToken(anyString())).thenReturn(Optional.of(refreshToken));
         when(refreshTokenService.verifyExpiration(refreshToken)).thenReturn(refreshToken);
-        when(sellerRepository.findByEmail(anyString())).thenReturn(Optional.empty());
         when(jwtUtils.generateToken(anyString(), anyString())).thenReturn("new-access-token");
 
         ResponseEntity<?> response = authController.refreshtoken(request);
 
         assertNotNull(response);
         assertTrue(response.getStatusCode().is2xxSuccessful());
-        verify(jwtUtils, times(1)).generateToken(eq("test@example.com"), eq("ROLE_ADMIN"));
+        verify(jwtUtils, times(1)).generateToken(eq("test@example.com"), eq("ROLE_CUSTOMER"));
     }
 
     @Test
@@ -75,7 +75,7 @@ class AuthControllerTest {
 
     @Test
     void testLogout_Success() {
-        ResponseEntity<?> response = authController.logoutUser();
+        ResponseEntity<?> response = authController.logoutUser(() -> "test@example.com");
 
         assertNotNull(response);
         assertTrue(response.getStatusCode().is2xxSuccessful());

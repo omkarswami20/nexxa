@@ -28,14 +28,16 @@ public class AdminAuthService {
         com.nexashop.backend.entity.Admin admin = adminRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BadCredentialsException("Invalid Credentials"));
 
-        // Check for hashed password OR plaintext password (as per user requirement)
-        if (!passwordEncoder.matches(request.getPassword(), admin.getPassword()) && 
-            !request.getPassword().equals(admin.getPassword())) {
+        // Plaintext is accepted only for legacy rows that were never hashed. A stored hash is
+        // never accepted as a password.
+        String stored = admin.getPassword();
+        boolean legacyPlaintext = !stored.startsWith("$2") && request.getPassword().equals(stored);
+        if (!legacyPlaintext && !passwordEncoder.matches(request.getPassword(), stored)) {
             throw new BadCredentialsException("Invalid Credentials");
         }
 
         String token = jwtUtils.generateToken(request.getEmail(), "ROLE_ADMIN");
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(request.getEmail());
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(request.getEmail(), "ROLE_ADMIN");
         return new LoginResponse(token, refreshToken.getToken());
     }
 }

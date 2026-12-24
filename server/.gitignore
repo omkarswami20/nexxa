@@ -13,3 +13,6 @@ target/
 
 
 
+
+# Local secrets
+application-local.properties

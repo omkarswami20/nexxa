@@ -1,0 +1,8 @@
+spring.datasource.url=
+spring.datasource.username=
+spring.datasource.password=
+spring.mail.username=
+spring.mail.password=
+app.sms.api.key=
+app.jwt.secret=
+app.admin.password=

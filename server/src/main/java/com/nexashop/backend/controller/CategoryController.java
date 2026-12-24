@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Category")
 @RestController
 @RequestMapping({"/api/v1/categories", "/api/categories"})
 public class CategoryController {
@@ -22,6 +23,7 @@ public class CategoryController {
         this.categoryService = categoryService;
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "List categories")
     @GetMapping
     public ResponseEntity<List<CategoryResponse>> getAllCategories() {
         List<Category> categories = categoryService.getAllCategories();
@@ -32,6 +34,7 @@ public class CategoryController {
     }
 
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Create a category (admin)", security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth"))
     @PostMapping
     public ResponseEntity<CategoryResponse> createCategory(@Valid @RequestBody CategoryRequest request) {
         Category category = categoryService.createCategory(request);
@@ -39,6 +42,7 @@ public class CategoryController {
     }
 
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Update a category (admin)", security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth"))
     @PutMapping("/{id}")
     public ResponseEntity<CategoryResponse> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         Category category = categoryService.updateCategory(id, request);
@@ -46,6 +50,7 @@ public class CategoryController {
     }
 
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Delete a category (admin)", security = @io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth"))
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);

@@ -14,8 +14,8 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
+@io.swagger.v3.oas.annotations.tags.Tag(name = "Customer addresses")
 @RestController
-@Tag(name = "Customer Addresses")
 @RequestMapping({"/api/v1/customers/addresses", "/api/customers/addresses"})
 public class CustomerAddressController {
 
@@ -41,6 +41,7 @@ public class CustomerAddressController {
     @Operation(summary = "Create address", security = @SecurityRequirement(name = "bearerAuth"))
     @PostMapping
     public ResponseEntity<CustomerAddress> create(Principal principal, @RequestBody CustomerAddress body) {
+        body.setId(null); // never let a create overwrite an existing row
         body.setCustomerId(currentCustomerId(principal));
         return ResponseEntity.ok(addressRepository.save(body));
     }
